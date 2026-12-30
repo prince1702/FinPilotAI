@@ -214,11 +214,10 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 AppButton(
-                  label: 'Sign in (Coming soon)',
+                  label: 'Account sign-in',
                   variant: AppButtonVariant.secondary,
                   isExpanded: true,
-                  onPressed: () =>
-                      _showPendingFeature(context, 'Authentication'),
+                  onPressed: () => context.push(RoutePaths.welcome),
                 ),
               ],
             ),

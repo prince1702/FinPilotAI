@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/analytics/presentation/analytics_page.dart';
 import '../../features/assistant/presentation/assistant_page.dart';
+import '../../features/auth/presentation/auth_screens.dart';
+import '../../features/auth/presentation/auth_success_screen.dart';
 import '../../features/budgets/presentation/budgets_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/goals/presentation/goals_page.dart';
@@ -104,6 +106,46 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.notifications,
         name: RouteNames.notifications,
         builder: (context, state) => const NotificationsPage(),
+      ),
+      // Authentication flow (Phase 4B) — isolated from dashboard until Phase 4D
+      GoRoute(
+        path: RoutePaths.welcome,
+        name: RouteNames.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.login,
+        name: RouteNames.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.register,
+        name: RouteNames.register,
+        builder: (context, state) => const RegistrationScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.forgotPassword,
+        name: RouteNames.forgotPassword,
+        builder: (context, state) =>
+            ForgotPasswordScreen(email: state.extra as String? ?? ''),
+      ),
+      GoRoute(
+        path: RoutePaths.verifyEmail,
+        name: RouteNames.verifyEmail,
+        builder: (context, state) =>
+            EmailVerificationScreen(email: state.extra as String? ?? ''),
+      ),
+      GoRoute(
+        path: RoutePaths.resetConfirmation,
+        name: RouteNames.resetConfirmation,
+        builder: (context, state) => PasswordResetConfirmationScreen(
+          email: state.extra as String? ?? '',
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.authSuccess,
+        name: RouteNames.authSuccess,
+        builder: (context, state) => const AuthSuccessScreen(),
       ),
     ],
   );

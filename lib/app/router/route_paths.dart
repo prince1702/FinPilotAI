@@ -13,6 +13,15 @@ abstract final class RoutePaths {
   static const String analytics = '/analytics';
   static const String scanner = '/scanner';
   static const String notifications = '/notifications';
+
+  // Authentication routes (Phase 4B)
+  static const String welcome = '/welcome';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
+  static const String verifyEmail = '/verify-email';
+  static const String resetConfirmation = '/reset-confirmation';
+  static const String authSuccess = '/auth-success';
 }
 
 abstract final class RouteNames {
@@ -27,4 +36,12 @@ abstract final class RouteNames {
   static const String analytics = 'analytics';
   static const String scanner = 'scanner';
   static const String notifications = 'notifications';
+
+  static const String welcome = 'welcome';
+  static const String login = 'login';
+  static const String register = 'register';
+  static const String forgotPassword = 'forgotPassword';
+  static const String verifyEmail = 'verifyEmail';
+  static const String resetConfirmation = 'resetConfirmation';
+  static const String authSuccess = 'authSuccess';
 }

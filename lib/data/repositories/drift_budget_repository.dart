@@ -47,62 +47,76 @@ class DriftBudgetRepository implements BudgetRepository {
       );
     }
 
-    final category = await (_db.select(_db.categoriesTable)
-          ..where(
-            (t) =>
-                t.id.equals(input.categoryId) & t.isDeleted.equals(false),
-          ))
-        .getSingleOrNull();
+    return _db.transaction(() async {
+      final category =
+          await (_db.select(_db.categoriesTable)..where(
+                (t) =>
+                    t.id.equals(input.categoryId) & t.isDeleted.equals(false),
+              ))
+              .getSingleOrNull();
 
-    if (category == null) {
-      throw StateError('Selected category does not exist.');
-    }
-    if (category.type != TransactionEntryType.expense.value) {
-      throw ArgumentError.value(
-        input.categoryId,
-        'categoryId',
-        'Budgets can only be created for expense categories.',
-      );
-    }
+      if (category == null) {
+        throw StateError('Selected category does not exist.');
+      }
+      if (category.type != TransactionEntryType.expense.value) {
+        throw ArgumentError.value(
+          input.categoryId,
+          'categoryId',
+          'Budgets can only be created for expense categories.',
+        );
+      }
 
-    final existing = await (_db.select(_db.budgetsTable)
-          ..where(
-            (t) =>
-                t.categoryId.equals(input.categoryId) &
-                t.monthKey.equals(input.monthKey),
-          ))
-        .getSingleOrNull();
+      // Only local budgets are managed here until an authenticated owner is set.
+      // Reuse an active row first, or the most recently deleted row if recreating.
+      final existing =
+          await (_db.select(_db.budgetsTable)
+                ..where(
+                  (t) =>
+                      t.categoryId.equals(input.categoryId) &
+                      t.monthKey.equals(input.monthKey) &
+                      t.ownerId.isNull(),
+                )
+                ..orderBy([
+                  (t) => OrderingTerm.asc(t.isDeleted),
+                  (t) => OrderingTerm.desc(t.updatedAt),
+                  (t) => OrderingTerm.asc(t.id),
+                ])
+                ..limit(1))
+              .getSingleOrNull();
 
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
 
-    if (existing != null) {
-      await (_db.update(_db.budgetsTable)
-            ..where((t) => t.id.equals(existing.id)))
-          .write(
-        BudgetsTableCompanion(
-          limitPaise: Value(input.limitPaise),
-          isDeleted: const Value(false),
-          syncStatus: const Value('pending'),
-          updatedAt: Value(now),
-        ),
-      );
-      return existing.id;
-    }
-
-    final id = _uuid.v4();
-    await _db.into(_db.budgetsTable).insert(
-          BudgetsTableCompanion.insert(
-            id: id,
-            categoryId: input.categoryId,
-            limitPaise: input.limitPaise,
-            monthKey: input.monthKey,
-            syncStatus: const Value('pending'),
+      if (existing != null) {
+        await (_db.update(
+          _db.budgetsTable,
+        )..where((t) => t.id.equals(existing.id))).write(
+          BudgetsTableCompanion(
+            limitPaise: Value(input.limitPaise),
             isDeleted: const Value(false),
-            createdAt: now,
-            updatedAt: now,
+            syncStatus: const Value('pending'),
+            updatedAt: Value(now),
           ),
         );
-    return id;
+        return existing.id;
+      }
+
+      final id = _uuid.v4();
+      await _db
+          .into(_db.budgetsTable)
+          .insert(
+            BudgetsTableCompanion.insert(
+              id: id,
+              categoryId: input.categoryId,
+              limitPaise: input.limitPaise,
+              monthKey: input.monthKey,
+              syncStatus: const Value('pending'),
+              isDeleted: const Value(false),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      return id;
+    });
   }
 
   @override

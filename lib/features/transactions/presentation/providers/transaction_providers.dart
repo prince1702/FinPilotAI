@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/calendar_day_provider.dart';
 import '../../../../data/providers/database_providers.dart';
 import '../../../../domain/entities/category_entity.dart';
 import '../../../../domain/entities/enums.dart';
@@ -17,6 +18,25 @@ final transactionsStreamProvider =
     StreamProvider.autoDispose<List<TransactionEntity>>((ref) {
   return ref.watch(transactionRepositoryProvider).watchTransactions();
 });
+
+/// Actuals include completed entries through the current local calendar day.
+/// History continues to use [transactionsStreamProvider] directly.
+final actualTransactionsProvider =
+    Provider.autoDispose<AsyncValue<List<TransactionEntity>>>((ref) {
+      final today = ref.watch(calendarDayProvider);
+      final tomorrow = DateTime(today.year, today.month, today.day + 1);
+      return ref
+          .watch(transactionsStreamProvider)
+          .whenData(
+            (transactions) => transactions
+                .where(
+                  (tx) =>
+                      tx.status == TransactionStatus.completed &&
+                      tx.occurredAt.isBefore(tomorrow),
+                )
+                .toList(),
+          );
+    });
 
 /// Fetches a single transaction by ID for edit mode.
 final transactionByIdProvider = FutureProvider.autoDispose
@@ -40,7 +60,7 @@ class TransactionSummary {
 
 final transactionSummaryProvider = Provider.autoDispose<TransactionSummary>(
   (ref) {
-    final asyncList = ref.watch(transactionsStreamProvider);
+    final asyncList = ref.watch(actualTransactionsProvider);
     final transactions = asyncList.value ?? const <TransactionEntity>[];
 
     var inflow = 0;

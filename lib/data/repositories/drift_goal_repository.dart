@@ -67,22 +67,13 @@ class DriftGoalRepository implements GoalRepository {
         'Goal target must be greater than 0 paise.',
       );
     }
-    if (input.savedPaise < 0) {
-      throw ArgumentError.value(
-        input.savedPaise,
-        'savedPaise',
-        'Saved amount cannot be negative.',
-      );
-    }
-
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    await (_db.update(_db.savingsGoalsTable)
-          ..where((t) => t.id.equals(input.id)))
-        .write(
+    await (_db.update(
+      _db.savingsGoalsTable,
+    )..where((t) => t.id.equals(input.id) & t.isDeleted.equals(false))).write(
       SavingsGoalsTableCompanion(
         title: Value(input.title.trim()),
         targetPaise: Value(input.targetPaise),
-        savedPaise: Value(input.savedPaise),
         targetDate: Value(input.targetDate?.toUtc().millisecondsSinceEpoch),
         iconKey: Value(input.iconKey),
         syncStatus: const Value('pending'),

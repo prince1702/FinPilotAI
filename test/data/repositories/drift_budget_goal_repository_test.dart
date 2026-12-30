@@ -88,7 +88,6 @@ void main() {
         id: id,
         title: 'Emergency Reserve',
         targetPaise: 12000000,
-        savedPaise: goals.first.savedPaise,
       ),
     );
     goals = await goalRepo.watchGoals().first;
@@ -102,6 +101,48 @@ void main() {
     final raw = await db.select(db.savingsGoalsTable).get();
     expect(raw.first.isDeleted, isTrue);
     expect(raw.first.syncStatus, 'deleted');
+  });
+
+  test('Concurrent budget upserts leave one active row', () async {
+    const input = UpsertBudgetInput(
+      categoryId: 'cat_exp_groceries',
+      monthKey: '2026-12',
+      limitPaise: 500000,
+    );
+    final ids = await Future.wait([
+      budgetRepo.upsertBudget(input),
+      DriftBudgetRepository(db).upsertBudget(input),
+    ]);
+    expect(ids[0], ids[1]);
+    expect(
+      await budgetRepo.watchBudgetsForMonth(input.monthKey).first,
+      hasLength(1),
+    );
+    await budgetRepo.deleteBudget(ids[0]);
+    expect(await budgetRepo.upsertBudget(input), ids[0]);
+  });
+
+  test('Editing goal details preserves concurrent contributions', () async {
+    final id = await goalRepo.createGoal(
+      const CreateGoalInput(title: 'Laptop', targetPaise: 100000),
+    );
+    final openedForEdit = (await goalRepo.watchGoals().first).single;
+    await goalRepo.addContribution(id, 100);
+    await Future.wait([
+      goalRepo.addContribution(id, 250),
+      goalRepo.updateGoal(
+        UpdateGoalInput(
+          id: openedForEdit.id,
+          title: 'New laptop',
+          targetPaise: 200000,
+        ),
+      ),
+      goalRepo.addContribution(id, 525),
+    ]);
+    final goal = (await goalRepo.watchGoals().first).single;
+    expect(goal.title, 'New laptop');
+    expect(goal.targetPaise, 200000);
+    expect(goal.savedPaise, 875);
   });
 
   test('rejects invalid non-positive budget limits and contributions',

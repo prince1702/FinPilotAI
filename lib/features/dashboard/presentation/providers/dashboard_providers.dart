@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/calendar_day_provider.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../../../transactions/presentation/providers/transaction_providers.dart';
@@ -39,14 +40,15 @@ class DashboardSummary {
 /// Computes live Dashboard metrics strictly in integer paise from Drift.
 final dashboardSummaryProvider =
     Provider.autoDispose<AsyncValue<DashboardSummary>>((ref) {
-  final asyncTransactions = ref.watch(transactionsStreamProvider);
+  final asyncTransactions = ref.watch(actualTransactionsProvider);
+  final history = ref.watch(transactionsStreamProvider);
+  final now = ref.watch(calendarDayProvider);
 
   return asyncTransactions.whenData((transactions) {
     var inflow = 0;
     var outflow = 0;
     final accounts = <String>{};
 
-    final now = DateTime.now();
     final monthBuckets = <String, ({int inflow, int outflow})>{};
     final monthOrder = <({String key, String label})>[];
 
@@ -89,7 +91,9 @@ final dashboardSummaryProvider =
       inflowPaise: inflow,
       outflowPaise: outflow,
       accountCount: accounts.length,
-      recentTransactions: transactions.take(3).toList(),
+      recentTransactions: (history.value ?? const <TransactionEntity>[])
+            .take(3)
+            .toList(),
       monthlySeries: series,
     );
   });

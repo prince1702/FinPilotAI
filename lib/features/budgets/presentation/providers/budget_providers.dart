@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/calendar_day_provider.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../data/providers/database_providers.dart';
 import '../../../../domain/entities/budget_entity.dart';
@@ -8,8 +9,8 @@ import '../../../../domain/repositories/budget_repository.dart';
 import '../../../transactions/presentation/providers/transaction_providers.dart';
 
 /// Current active month key (`YYYY-MM`).
-final currentMonthKeyProvider = Provider<String>((ref) {
-  return DateFormatters.monthKey(DateTime.now());
+final currentMonthKeyProvider = Provider.autoDispose<String>((ref) {
+  return DateFormatters.monthKey(ref.watch(calendarDayProvider));
 });
 
 final budgetsStreamProvider = StreamProvider.autoDispose
@@ -58,7 +59,7 @@ final currentMonthBudgetSummaryProvider =
     Provider.autoDispose<AsyncValue<MonthlyBudgetSummary>>((ref) {
   final monthKey = ref.watch(currentMonthKeyProvider);
   final budgetsAsync = ref.watch(budgetsStreamProvider(monthKey));
-  final transactionsAsync = ref.watch(transactionsStreamProvider);
+  final transactionsAsync = ref.watch(actualTransactionsProvider);
 
   if (budgetsAsync.hasError) {
     return AsyncError(budgetsAsync.error!, budgetsAsync.stackTrace!);
@@ -66,7 +67,8 @@ final currentMonthBudgetSummaryProvider =
   if (transactionsAsync.hasError) {
     return AsyncError(transactionsAsync.error!, transactionsAsync.stackTrace!);
   }
-  if (budgetsAsync.isLoading && !budgetsAsync.hasValue) {
+  if ((budgetsAsync.isLoading && !budgetsAsync.hasValue) ||
+      (transactionsAsync.isLoading && !transactionsAsync.hasValue)) {
     return const AsyncLoading();
   }
 

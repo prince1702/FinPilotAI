@@ -49,8 +49,9 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSpacing.maxContentWidth,
+            ),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.pageHorizontal,
@@ -76,14 +77,15 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                     padding: EdgeInsets.all(AppSpacing.xl),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  error: (err, _) => AppCard(
-                    child: Text('Unable to compute analytics: $err'),
-                  ),
+                  error: (err, _) =>
+                      AppCard(child: Text('Unable to compute analytics: $err')),
                   data: (summary) {
                     final maxBar = summary.series.fold<int>(
                       0,
-                      (prev, p) =>
-                          math.max(prev, math.max(p.inflowPaise, p.outflowPaise)),
+                      (prev, p) => math.max(
+                        prev,
+                        math.max(p.inflowPaise, p.outflowPaise),
+                      ),
                     );
 
                     return Column(
@@ -173,70 +175,87 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                                 ],
                               ),
                               const SizedBox(height: AppSpacing.xl),
-                              SizedBox(
-                                height: 110,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    for (final point in summary.series)
-                                      Expanded(
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.end,
-                                          children: [
-                                            Row(
+                              LayoutBuilder(
+                                builder: (context, constraints) => SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: SizedBox(
+                                    width: (summary.series.length * 40.0).clamp(
+                                      constraints.maxWidth,
+                                      double.infinity,
+                                    ),
+                                    height: 110,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        for (final point in summary.series)
+                                          Expanded(
+                                            child: Column(
                                               mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.end,
+                                                  MainAxisAlignment.end,
                                               children: [
-                                                Container(
-                                                  width: 10,
-                                                  height: _barHeight(
-                                                    point.inflowPaise,
-                                                    maxBar,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: colorScheme.primary,
-                                                    borderRadius:
-                                                        const BorderRadius
-                                                            .vertical(
-                                                      top: Radius.circular(3),
+                                                Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.end,
+                                                  children: [
+                                                    Container(
+                                                      width: 10,
+                                                      height: _barHeight(
+                                                        point.inflowPaise,
+                                                        maxBar,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            colorScheme.primary,
+                                                        borderRadius:
+                                                            const BorderRadius.vertical(
+                                                              top:
+                                                                  Radius.circular(
+                                                                    3,
+                                                                  ),
+                                                            ),
+                                                      ),
                                                     ),
-                                                  ),
+                                                    const SizedBox(
+                                                      width: AppSpacing.xs,
+                                                    ),
+                                                    Container(
+                                                      width: 10,
+                                                      height: _barHeight(
+                                                        point.outflowPaise,
+                                                        maxBar,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: colorScheme
+                                                            .outlineVariant,
+                                                        borderRadius:
+                                                            const BorderRadius.vertical(
+                                                              top:
+                                                                  Radius.circular(
+                                                                    3,
+                                                                  ),
+                                                            ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                                 const SizedBox(
-                                                  width: AppSpacing.xs,
+                                                  height: AppSpacing.sm,
                                                 ),
-                                                Container(
-                                                  width: 10,
-                                                  height: _barHeight(
-                                                    point.outflowPaise,
-                                                    maxBar,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: colorScheme
-                                                        .outlineVariant,
-                                                    borderRadius:
-                                                        const BorderRadius
-                                                            .vertical(
-                                                      top: Radius.circular(3),
-                                                    ),
-                                                  ),
+                                                Text(
+                                                  point.label,
+                                                  style: theme
+                                                      .textTheme
+                                                      .labelSmall,
                                                 ),
                                               ],
                                             ),
-                                            const SizedBox(
-                                              height: AppSpacing.sm,
-                                            ),
-                                            Text(
-                                              point.label,
-                                              style: theme.textTheme.labelSmall,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                  ],
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -258,9 +277,11 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                                   style: theme.textTheme.bodyMedium,
                                 )
                               else
-                                for (var i = 0;
-                                    i < summary.breakdown.length;
-                                    i++) ...[
+                                for (
+                                  var i = 0;
+                                  i < summary.breakdown.length;
+                                  i++
+                                ) ...[
                                   _BreakdownRow(item: summary.breakdown[i]),
                                   if (i < summary.breakdown.length - 1)
                                     const SizedBox(height: AppSpacing.md),

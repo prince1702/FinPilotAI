@@ -3,6 +3,15 @@ import 'package:drift/drift.dart';
 import 'categories_table.dart';
 import 'sync_columns.dart';
 
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX budgets_active_local ON budgets '
+  '(month_key, category_id) WHERE is_deleted = 0 AND owner_id IS NULL',
+)
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX budgets_active_owned ON budgets '
+  '(owner_id, month_key, category_id) '
+  'WHERE is_deleted = 0 AND owner_id IS NOT NULL',
+)
 class BudgetsTable extends Table with SyncColumns {
   @override
   String get tableName => 'budgets';

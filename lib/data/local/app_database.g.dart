@@ -2919,6 +2919,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BudgetsTableTable budgetsTable = $BudgetsTableTable(this);
   late final $SavingsGoalsTableTable savingsGoalsTable =
       $SavingsGoalsTableTable(this);
+  late final Index budgetsActiveLocal = Index(
+    'budgets_active_local',
+    'CREATE UNIQUE INDEX budgets_active_local ON budgets (month_key, category_id) WHERE is_deleted = 0 AND owner_id IS NULL',
+  );
+  late final Index budgetsActiveOwned = Index(
+    'budgets_active_owned',
+    'CREATE UNIQUE INDEX budgets_active_owned ON budgets (owner_id, month_key, category_id) WHERE is_deleted = 0 AND owner_id IS NOT NULL',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2928,6 +2936,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactionsTable,
     budgetsTable,
     savingsGoalsTable,
+    budgetsActiveLocal,
+    budgetsActiveOwned,
   ];
 }
 

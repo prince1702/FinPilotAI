@@ -113,7 +113,6 @@ class GoalsPage extends ConsumerWidget {
               id: existing.id,
               title: titleController.text.trim(),
               targetPaise: targetPaise,
-              savedPaise: existing.savedPaise,
               targetDate: existing.targetDate,
               iconKey: existing.iconKey,
             ),

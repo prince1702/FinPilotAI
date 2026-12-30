@@ -21,7 +21,6 @@ class UpdateGoalInput {
     required this.id,
     required this.title,
     required this.targetPaise,
-    required this.savedPaise,
     this.targetDate,
     this.iconKey = 'savings',
   });
@@ -29,7 +28,6 @@ class UpdateGoalInput {
   final String id;
   final String title;
   final int targetPaise;
-  final int savedPaise;
   final DateTime? targetDate;
   final String iconKey;
 }

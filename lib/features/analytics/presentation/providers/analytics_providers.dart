@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/calendar_day_provider.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../transactions/presentation/providers/transaction_providers.dart';
 
@@ -62,17 +63,16 @@ class AnalyticsSummary {
 
 final analyticsSummaryProvider = Provider.autoDispose
     .family<AsyncValue<AnalyticsSummary>, AnalyticsRange>((ref, range) {
-  final asyncTransactions = ref.watch(transactionsStreamProvider);
+  final asyncTransactions = ref.watch(actualTransactionsProvider);
+  final now = ref.watch(calendarDayProvider);
 
   return asyncTransactions.whenData((transactions) {
-    final now = DateTime.now();
     final buckets = <String, ({int inflow, int outflow})>{};
     final order = <({String key, String label})>[];
 
-    final chartMonths = range.months > 6 ? 6 : range.months;
     final cutoff = DateTime(now.year, now.month - (range.months - 1), 1);
 
-    for (var i = chartMonths - 1; i >= 0; i--) {
+    for (var i = range.months - 1; i >= 0; i--) {
       final date = DateTime(now.year, now.month - i, 1);
       final key = DateFormatters.monthKey(date);
       order.add((key: key, label: DateFormatters.shortMonth(date.month)));

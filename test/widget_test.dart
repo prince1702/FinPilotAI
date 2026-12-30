@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:finpilot_ai/app/app.dart';
+import 'package:finpilot_ai/core/providers/calendar_day_provider.dart';
 import 'package:finpilot_ai/data/providers/database_providers.dart';
 import 'package:finpilot_ai/domain/entities/budget_entity.dart';
 import 'package:finpilot_ai/domain/entities/category_entity.dart';
@@ -11,6 +12,10 @@ import 'package:finpilot_ai/domain/repositories/budget_repository.dart';
 import 'package:finpilot_ai/domain/repositories/category_repository.dart';
 import 'package:finpilot_ai/domain/repositories/goal_repository.dart';
 import 'package:finpilot_ai/domain/repositories/transaction_repository.dart';
+import 'package:finpilot_ai/features/analytics/presentation/providers/analytics_providers.dart';
+import 'package:finpilot_ai/features/budgets/presentation/providers/budget_providers.dart';
+import 'package:finpilot_ai/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:finpilot_ai/features/transactions/presentation/providers/transaction_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -259,7 +264,7 @@ class _FakeGoalRepository implements GoalRepository {
       id: old.id,
       title: input.title,
       targetPaise: input.targetPaise,
-      savedPaise: input.savedPaise,
+      savedPaise: old.savedPaise,
       createdAt: old.createdAt,
       updatedAt: DateTime.now(),
     );
@@ -308,6 +313,123 @@ ProviderScope _testScope(
 }
 
 void main() {
+  testWidgets(
+    'Actuals exclude pending and future dates and roll over at midnight',
+    (tester) async {
+      var now = DateTime(2026, 12, 31, 23, 59, 59);
+      final txRepo = _FakeTransactionRepository();
+      final budgetRepo = _FakeBudgetRepository();
+
+      Future<void> addEntry(
+        String title,
+        DateTime date,
+        int paise, {
+        TransactionEntryType type = TransactionEntryType.expense,
+        TransactionStatus status = TransactionStatus.completed,
+      }) async {
+        await txRepo.createTransaction(
+          CreateTransactionInput(
+            title: title,
+            amountPaise: paise,
+            type: type,
+            categoryId: type == TransactionEntryType.income
+                ? 'cat_inc_salary'
+                : 'cat_exp_groceries',
+            accountName: 'Cash',
+            occurredAt: date,
+            status: status,
+          ),
+        );
+      }
+
+      await addEntry('Before range', DateTime(2025, 12, 31, 23, 59, 59), 99);
+      await addEntry('First bucket', DateTime(2026, 1, 1), 200);
+      await addEntry('Today', now, 100);
+      await addEntry('Income', now, 1000, type: TransactionEntryType.income);
+      await addEntry(
+        'Pending expense',
+        now,
+        900,
+        status: TransactionStatus.pending,
+      );
+      await addEntry(
+        'Pending income',
+        now,
+        800,
+        type: TransactionEntryType.income,
+        status: TransactionStatus.pending,
+      );
+      await addEntry('Tomorrow', DateTime(2027, 1, 1), 300);
+      for (final month in ['2026-12', '2027-01']) {
+        await budgetRepo.upsertBudget(
+          UpsertBudgetInput(
+            categoryId: 'cat_exp_groceries',
+            monthKey: month,
+            limitPaise: 1000,
+          ),
+        );
+      }
+
+      late TransactionSummary transactions;
+      DashboardSummary? dashboard;
+      MonthlyBudgetSummary? budget;
+      AnalyticsSummary? analytics;
+      List<TransactionEntity>? history;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localClockProvider.overrideWithValue(() => now),
+            transactionRepositoryProvider.overrideWithValue(txRepo),
+            budgetRepositoryProvider.overrideWithValue(budgetRepo),
+          ],
+          child: Consumer(
+            builder: (context, ref, child) {
+              transactions = ref.watch(transactionSummaryProvider);
+              history = ref.watch(transactionsStreamProvider).value;
+              dashboard = ref.watch(dashboardSummaryProvider).value;
+              budget = ref.watch(currentMonthBudgetSummaryProvider).value;
+              analytics = ref
+                  .watch(analyticsSummaryProvider(AnalyticsRange.oneYear))
+                  .value;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        history!.where((tx) => tx.status == TransactionStatus.pending),
+        hasLength(2),
+      );
+      expect(transactions.inflowPaise, 1000);
+      expect(transactions.outflowPaise, 399);
+      expect(dashboard!.balancePaise, 601);
+      expect(budget!.monthKey, '2026-12');
+      expect(budget!.totalSpentPaise, 100);
+      expect(analytics!.inflowPaise, 1000);
+      expect(analytics!.outflowPaise, 300);
+      expect(analytics!.series, hasLength(12));
+      expect(analytics!.series.first.label, 'Jan');
+      expect(analytics!.series.first.outflowPaise, 200);
+      expect(analytics!.series.last.outflowPaise, 100);
+      expect(
+        analytics!.series.fold(0, (sum, point) => sum + point.outflowPaise),
+        analytics!.outflowPaise,
+      );
+
+      now = DateTime(2027, 1, 1);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(budget!.monthKey, '2027-01');
+      expect(budget!.totalSpentPaise, 300);
+      expect(analytics!.series.last.label, 'Jan');
+      expect(analytics!.series.last.outflowPaise, 300);
+      expect(dashboard!.balancePaise, 301);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('App boots on Emerald Cockpit Dashboard and switches all 5 tabs',
       (WidgetTester tester) async {
     final txRepo = _FakeTransactionRepository();
@@ -505,6 +627,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('75.0%'), findsOneWidget);
     expect(find.text('Groceries'), findsOneWidget);
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(375, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1Y'));
+    await tester.pumpAndSettle();
+    final chart = find.byWidgetPredicate(
+      (widget) =>
+          widget is SingleChildScrollView &&
+          widget.scrollDirection == Axis.horizontal &&
+          widget.child is SizedBox,
+    );
+    expect(chart, findsOneWidget);
+    expect(
+      find.descendant(of: chart, matching: find.byType(Text)),
+      findsNWidgets(12),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Create Budget dialog validates, prevents duplicates, and saves',

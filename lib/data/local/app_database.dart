@@ -25,26 +25,45 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await customStatement(
-            'CREATE INDEX IF NOT EXISTS idx_transactions_occurred_at '
-            'ON transactions (occurred_at DESC);',
-          );
-          await customStatement(
-            'CREATE INDEX IF NOT EXISTS idx_budgets_month_category '
-            'ON budgets (month_key, category_id);',
-          );
-          await _seedDefaultCategories();
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON;');
-        },
+    onCreate: (m) async {
+      await m.createAll();
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_transactions_occurred_at '
+        'ON transactions (occurred_at DESC);',
       );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_budgets_month_category '
+        'ON budgets (month_key, category_id);',
+      );
+      await _seedDefaultCategories();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await transaction(() async {
+          final duplicate = await customSelect(
+            'SELECT 1 FROM budgets WHERE is_deleted = 0 '
+            'GROUP BY owner_id, month_key, category_id '
+            'HAVING COUNT(*) > 1 LIMIT 1',
+          ).getSingleOrNull();
+          if (duplicate != null) {
+            throw StateError(
+              'Budget migration requires resolving duplicate active '
+              'budgets. Existing data was preserved.',
+            );
+          }
+          await m.createIndex(budgetsActiveLocal);
+          await m.createIndex(budgetsActiveOwned);
+        });
+      }
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON;');
+    },
+  );
 
   /// Seeds neutral category taxonomy only — zero fake financial records.
   Future<void> _seedDefaultCategories() async {

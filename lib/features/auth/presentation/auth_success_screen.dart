@@ -34,9 +34,11 @@ class AuthSuccessScreen extends ConsumerWidget {
       }
     }
 
-    return AuthLayout(
-      onBack: authState.isBusy ? null : () => context.go(RoutePaths.welcome),
-      child: Column(
+    return PopScope(
+      canPop: false,
+      child: AuthLayout(
+        showBackButton: false,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -157,6 +159,7 @@ class AuthSuccessScreen extends ConsumerWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

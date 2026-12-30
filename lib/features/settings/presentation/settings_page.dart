@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -213,12 +214,23 @@ class SettingsPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                AppButton(
-                  label: 'Account sign-in',
-                  variant: AppButtonVariant.secondary,
-                  isExpanded: true,
-                  onPressed: () => context.push(RoutePaths.welcome),
-                ),
+                // Keep auth entry point debug-only until Phase 4D account
+                // isolation prevents exposing unassigned local Drift data.
+                if (kDebugMode)
+                  AppButton(
+                    label: 'Account sign-in (Debug)',
+                    variant: AppButtonVariant.secondary,
+                    isExpanded: true,
+                    onPressed: () => context.push(RoutePaths.welcome),
+                  )
+                else
+                  AppButton(
+                    label: 'Sign in (Coming soon)',
+                    variant: AppButtonVariant.secondary,
+                    isExpanded: true,
+                    onPressed: () =>
+                        _showPendingFeature(context, 'Authentication'),
+                  ),
               ],
             ),
           ),

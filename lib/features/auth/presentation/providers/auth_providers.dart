@@ -114,15 +114,18 @@ class AuthController extends Notifier<AuthState> {
         email: email.trim(),
         password: password,
       );
+      if (!ref.mounted) return user;
       state = state.copyWith(activeAction: AuthActionType.none);
       return user;
     } on AuthFailure catch (e) {
+      if (!ref.mounted) return null;
       state = state.copyWith(
         activeAction: AuthActionType.none,
         errorMessage: e.message,
       );
       return null;
     } catch (_) {
+      if (!ref.mounted) return null;
       state = state.copyWith(
         activeAction: AuthActionType.none,
         errorMessage: 'Unable to sign in right now. Please try again.',
@@ -148,6 +151,7 @@ class AuthController extends Notifier<AuthState> {
         email: email.trim(),
         password: password,
       );
+      if (!ref.mounted) return user;
       startResendCooldown();
       state = state.copyWith(
         activeAction: AuthActionType.none,
@@ -155,12 +159,14 @@ class AuthController extends Notifier<AuthState> {
       );
       return user;
     } on AuthFailure catch (e) {
+      if (!ref.mounted) return null;
       state = state.copyWith(
         activeAction: AuthActionType.none,
         errorMessage: e.message,
       );
       return null;
     } catch (_) {
+      if (!ref.mounted) return null;
       state = state.copyWith(
         activeAction: AuthActionType.none,
         errorMessage: 'Unable to create your account right now. Please try again.',
@@ -350,8 +356,14 @@ class AuthController extends Notifier<AuthState> {
 
   void startResendCooldown([int seconds = defaultResendCooldownSeconds]) {
     _cooldownTimer?.cancel();
+    if (!ref.mounted) return;
     state = state.copyWith(resendCooldownSeconds: seconds);
     _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!ref.mounted) {
+        timer.cancel();
+        _cooldownTimer = null;
+        return;
+      }
       final remaining = state.resendCooldownSeconds - 1;
       if (remaining <= 0) {
         timer.cancel();

@@ -126,20 +126,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.forgotPassword,
         name: RouteNames.forgotPassword,
-        builder: (context, state) =>
-            ForgotPasswordScreen(email: state.extra as String? ?? ''),
+        builder: (context, state) => ForgotPasswordScreen(
+          email: state.extra is String ? state.extra! as String : '',
+        ),
       ),
       GoRoute(
         path: RoutePaths.verifyEmail,
         name: RouteNames.verifyEmail,
-        builder: (context, state) =>
-            EmailVerificationScreen(email: state.extra as String? ?? ''),
+        builder: (context, state) => EmailVerificationScreen(
+          email: state.extra is String ? state.extra! as String : '',
+        ),
       ),
       GoRoute(
         path: RoutePaths.resetConfirmation,
         name: RouteNames.resetConfirmation,
         builder: (context, state) => PasswordResetConfirmationScreen(
-          email: state.extra as String? ?? '',
+          email: state.extra is String ? state.extra! as String : '',
         ),
       ),
       GoRoute(

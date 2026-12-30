@@ -636,7 +636,9 @@ class _EmailStatus extends ConsumerStatefulWidget {
 class _EmailStatusState extends ConsumerState<_EmailStatus> {
   Future<void> _backToSignIn() async {
     if (widget.verification) {
-      await ref.read(authControllerProvider.notifier).signOut();
+      final signedOut =
+          await ref.read(authControllerProvider.notifier).signOut();
+      if (!signedOut || !mounted) return;
     }
     if (mounted) {
       context.go(RoutePaths.login);

@@ -21,11 +21,13 @@ class AuthLayout extends StatelessWidget {
     super.key,
     required this.child,
     this.welcome = false,
+    this.showBackButton = true,
     this.onBack,
   });
 
   final Widget child;
   final bool welcome;
+  final bool showBackButton;
   final VoidCallback? onBack;
 
   @override
@@ -46,7 +48,7 @@ class AuthLayout extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                   child: Row(
                     children: [
-                      if (welcome)
+                      if (welcome || !showBackButton)
                         const SizedBox(width: 48)
                       else
                         BackButton(onPressed: onBack),

@@ -105,6 +105,7 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    if (nextFailure != null) throw nextFailure!;
     user = null;
     _controller.add(null);
   }
@@ -166,6 +167,7 @@ void main() {
 
       expect(find.byType(AuthSuccessScreen), findsOneWidget);
       expect(find.text('Isolated • No local data assigned'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('Available Balance'), findsNothing);
 
@@ -217,5 +219,49 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('Non-string route extra does not crash auth routes',
+      (tester) async {
+    final repo = _FakeAuthRepository();
+    addTearDown(repo.dispose);
+
+    final container = await _pumpAuthRouter(tester, repo, RoutePaths.welcome);
+    final router = container.read(appRouterProvider);
+
+    router.go(RoutePaths.forgotPassword, extra: 12345);
+    await tester.pumpAndSettle();
+    expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+
+    router.go(RoutePaths.verifyEmail, extra: {'email': 'bad'});
+    await tester.pumpAndSettle();
+    expect(find.byType(EmailVerificationScreen), findsOneWidget);
+
+    router.go(RoutePaths.resetConfirmation, extra: 999);
+    await tester.pumpAndSettle();
+    expect(find.byType(PasswordResetConfirmationScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'EmailVerificationScreen stays on screen if sign-out fails on Back',
+      (tester) async {
+    final repo = _FakeAuthRepository();
+    addTearDown(repo.dispose);
+    repo.user = const AuthUser(
+      uid: 'uid_unverified',
+      email: 'priya@example.com',
+      emailVerified: false,
+    );
+
+    await _pumpAuthRouter(tester, repo, RoutePaths.verifyEmail);
+    repo.nextFailure = const AuthFailure(
+      'Unable to sign out right now. Please try again.',
+      authCode: AuthFailureCode.unknown,
+    );
+
+    await tapText(tester, 'Back to Sign In');
+    expect(find.byType(EmailVerificationScreen), findsOneWidget);
+    expect(find.text('Unable to sign out right now. Please try again.'),
+        findsOneWidget);
   });
 }

@@ -110,7 +110,14 @@ class FirebaseAuthRepository implements AuthRepository {
 
       final trimmedName = fullName.trim();
       if (trimmedName.isNotEmpty) {
-        await fbUser.updateDisplayName(trimmedName);
+        try {
+          await fbUser.updateDisplayName(trimmedName);
+        } on fb.FirebaseAuthException catch (e) {
+          _logger.warning(
+            'Display name update failed after registration (${e.code})',
+            tag: 'Auth',
+          );
+        }
       }
 
       try {
@@ -280,7 +287,12 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     try {
       if (_googleInitialized) {
-        await _googleSignIn.signOut();
+        try {
+          await _googleSignIn.signOut();
+        } catch (_) {
+          _logger.warning('Google sign-out failed; continuing Firebase sign-out',
+              tag: 'Auth');
+        }
       }
       await _firebaseAuth.signOut();
     } on fb.FirebaseAuthException catch (e) {

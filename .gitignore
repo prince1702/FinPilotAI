@@ -49,6 +49,7 @@ app.*.map.json
 
 # Local settings and generated caches
 **/.gradle/
+/android/.kotlin/
 **/local.properties
 **/ephemeral/
 *.jks
@@ -57,4 +58,8 @@ app.*.map.json
 .env
 .env.*
 !.env.example
+
+# Generated Firebase client configuration for this local environment.
+/android/app/google-services.json
+/lib/firebase_options.dart
 
